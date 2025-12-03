@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Museum Solver</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            font-size: 24px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        select, button {
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #imageContainer {
+            text-align: center;
+            margin: 20px 0;
+            padding: 10px;
+            border: 1px dashed #ccc;
+            border-radius: 5px;
+        }
+        #imageContainer img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+
+        #output {
+            min-height: 200px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            background-color: #fff;
+            white-space: pre-wrap;
+        }
+        .legend {
+            margin-top: 20px;
+            display: flex;
+            gap: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+        }
+        .color-box {
+            width: 20px;
+            height: 20px;
+            margin-right: 5px;
+            border-radius: 3px;
+        }
+        .masuk-color { background-color: blue; }
+        .keluar-color { background-color: red; }
+        .valid-path {
+            color: green;
+            font-weight: bold;
+        }
+        .invalid-path {
+            color: red;
+            font-weight: bold;
+        }
+
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(3, 60px);
+            gap: 3px;
+            margin-bottom: 20px;
+            margin-top: 10px;
+            border: 1px solid #ccc;
+            padding: 5px;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .cell {
+            background: #ddd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            border: 1px solid #666;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: background 0.4s, color 0.4s, border 0.4s;
+        }
+        .masuk { background: #007bff !important; color: white; }
+        .keluar { background: #dc3545 !important; color: white; }
+        .highlight {
+            background: #28a745 !important; 
+            color: white !important;
+            border: 2px solid black;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(40, 167, 69, 0.7); 
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Museum Solver - Visual</h1>
+    <p>Pilih tata ruang (A–D). Kota Bebras akan membangun sebuah museum, dengan 4 alternatif tata-ruang seperti pada A, B, C, D. Setiap tata-ruang terdiri dari 7 ruangan, yang diberi nomor 1 s.d 7. Pengunjung diharapkan akan mengunjungi setiap ruangan satu kali saja, dimulai dari pintu masuk dan berakhir di pintu keluar.</p>
+    <p>Yang mana memungkinkan pengunjung dapat mengunjungi setiap ruangan tepat satu kali saja dari pintu masuk sampai pintu keluar?</p>
+
+    <div class="controls">
+        <select id="layoutSelector">
+            <option value="A">Layout A</option>
+            <option value="B">Layout B</option>
+            <option value="C" selected>Layout C</option>
+            <option value="D">Layout D</option>
+        </select>
+        
+        <button onclick="cekLayout()">Tampilkan & Cek</button>
+        
+        <button onclick="resetHighlight()">Reset Highlight</button>
+        
+    </div>
+
+    <hr>
+    <h3>Opsi Jawaban</h3>
+    <div id="imageContainer">
+        
+        <img src="ftct.png" alt="Tata Ruang Museum Asli A, B, C, D">
+        <p style="font-style: italic; color: #555;">
+    </div>
+
+    <div id="visualGridContainer">
+        <h3>Visualisasi Tata Ruang Terpilih</h3>
+        <div id="grid" class="grid"></div>
+    </div>
+    <hr>
+    <div id="output">
+        Tekan "Tampilkan & Cek" untuk menganalisis **Layout C** dan melihat visualisasi animasinya.
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <span class="color-box masuk-color"></span>
+            Masuk (area)
+        </div>
+        <div class="legend-item">
+            <span class="color-box keluar-color"></span>
+            Keluar (area)
+        </div>
+    </div>
+</div>
+
+<script>
+    const CORRECT_LAYOUT = "C";
+
+    const maps = {
+        A: [["M", 1, "K"], [2, 3, 4], [7, 6, 5]], 
+        B: [["M", 1, 5], [2, 3, 6], [7, 4, "K"]],
+        C: [["M", 2, 1], [3, 4, 7], [6, 5, "K"]],
+        D: [["M", 1, "K"], [3, 2, 4], [7, 6, 5]]
+    };
+
+    const USER_RESULTS = {
+        A: {
+            isValid: false,
+            explanation: "Dari Ruangan 1, pengunjung harus kembali lagi ke Ruangan 3 untuk menuju Ruangan 7. Ini menyebabkan pengulangan atau ruangan tidak terjangkau.",
+        },
+        B: {
+            isValid: false,
+            explanation: "Pengunjung harus kembali lagi ke Ruangan 6 setelah Ruangan 5 untuk menuju Pintu Keluar, menyebabkan Ruangan 6 dikunjungi 2x. Melanggar syarat kunjungan tunggal.",
+        },
+        C: {
+            isValid: true,
+            path: ["Pintu Masuk", "Ruangan 2", "Ruangan 1", "Ruangan 3", "Ruangan 4", "Ruangan 7", "Ruangan 6", "Ruangan 5", "Pintu Keluar"],
+            explanation: "Jalur ini mengunjungi semua ruangan (1-7) tepat satu kali, dimulai dari Pintu Masuk dan berakhir di Pintu Keluar, sesuai Algoritma Deskriptif.",
+        },
+        D: {
+            isValid: false,
+            explanation: "Pada Ruangan 5, tidak ada pintu menuju Pintu Keluar tanpa kembali ke ruangan sebelumnya. Melanggar syarat alur linear.",
+        }
+    };
+
+    const VALID_COORDS_C = [
+        {r: 0, c: 0, val: "M"}, 
+        {r: 0, c: 1, val: 2},   
+        {r: 1, c: 0, val: 3},   
+        {r: 1, c: 1, val: 4},   
+        {r: 1, c: 2, val: 7},  
+        {r: 2, c: 0, val: 6},   
+        {r: 2, c: 1, val: 5},   
+        {r: 0, c: 2, val: 1},   
+        {r: 2, c: 2, val: "K"}  
+    ];
+
+    function renderGrid(map) {
+        const gridDiv = document.getElementById("grid");
+        gridDiv.innerHTML = "";
+
+        document.querySelectorAll(".cell").forEach(e => e.classList.remove("highlight"));
+
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                let val = map[r][c];
+                let cell = document.createElement("div");
+                cell.className = "cell";
+                cell.id = `cell-${r}-${c}`;
+
+                if (val === "M") cell.classList.add("masuk");
+                if (val === "K") cell.classList.add("keluar");
+
+                cell.textContent = (typeof val === 'number') ? val : val;
+                gridDiv.appendChild(cell);
+            }
+        }
+    }
+
+    function highlightPath(path_coords) {
+        document.querySelectorAll(".cell").forEach(e => {
+            e.classList.remove("highlight");
+            let id = e.id.split('-');
+            let r = parseInt(id[1]);
+            let c = parseInt(id[2]);
+            let layout = document.getElementById('layoutSelector').value;
+
+            if (maps[layout] && maps[layout][r] !== undefined && maps[layout][r][c] !== undefined) {
+                 e.textContent = maps[layout][r][c];
+            }
+        });
+        
+        for (let i = 0; i < path_coords.length; i++) {
+            let p = path_coords[i];
+            let cell = document.getElementById(`cell-${p.r}-${p.c}`);
+            
+            if (cell) {
+                setTimeout(() => {
+                    cell.classList.add("highlight");
+                    cell.textContent = (i + 1); 
+                }, 400 * i);
+            }
+        }
+    }
+
+    function analyzeLayout(layout) {
+        const map = maps[layout];
+        const outputDiv = document.getElementById('output');
+        const result = USER_RESULTS[layout];
+
+        renderGrid(map);
+
+        let resultHTML = `<h2>Hasil Cek Layout ${layout}:</h2>`;
+
+        if (result.isValid) {
+            resultHTML += `<div class="valid-path">✅ VALID! Layout ${layout} adalah solusi yang tepat.</div>`;
+            resultHTML += `<p>Urutan Kunjungan Valid (Memenuhi Kriteria Flowchart):</p>`;
+            resultHTML += `<ol>${result.path.map(step => `<li>${step}</li>`).join('')}</ol>`;
+            resultHTML += `<pre>Alasan:\n${result.explanation}</pre>`;
+        } else {
+            resultHTML += `<div class="invalid-path">❌ TIDAK VALID. Layout ${layout} melanggar aturan.</div>`;
+            resultHTML += `<pre>Alasan:\n${result.explanation}</pre>`;
+        }
+        outputDiv.innerHTML = resultHTML;
+
+        if (result.isValid) {
+            highlightPath(VALID_COORDS_C);
+        } else {
+            document.querySelectorAll(".cell").forEach(e => e.classList.remove("highlight"));
+        }
+    }
+
+    function cekLayout() {
+        const selector = document.getElementById('layoutSelector');
+        const layout = selector.value;
+        analyzeLayout(layout);
+    }
+
+    function resetHighlight() {
+        const selector = document.getElementById('layoutSelector');
+        const layout = selector ? selector.value : 'C';
+
+        document.getElementById('output').innerHTML = `Tekan "Tampilkan & Cek" untuk menganalisis **Layout ${layout}** dan melihat visualisasi.`;
+        
+        document.getElementById('grid').innerHTML = '';
+        
+        if (selector) selector.value = 'C'; 
+        if (maps.C) renderGrid(maps.C);
+    }
+
+    window.onload = resetHighlight;
+</script>
+
+</body>
+</html>
